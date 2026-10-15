@@ -1,0 +1,10 @@
+anthropic>=1.14
+fastapi>=0.110
+uvicorn>=0.29
+python-multipart>=0.0.9
+yt-dlp>=2025.1.1
+faster-whisper>=1.0
+pillow>=10.0
+pydantic>=2.6
+reportlab>=4.0
+python-pptx>=1.0

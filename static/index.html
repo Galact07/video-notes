@@ -1,0 +1,145 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Video Notes</title>
+<style>
+  :root {
+    --bg: #f6f7fb; --card: #ffffff; --ink: #1d2330; --muted: #5c6475;
+    --accent: #3355d1; --accent-soft: #eef2fd; --rule: #dde1ea; --err: #c0392b;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #12151c; --card: #1b1f29; --ink: #e8eaf0; --muted: #9aa2b3;
+      --accent: #7d97ff; --accent-soft: #232b45; --rule: #2c3240; --err: #ff7b6b;
+    }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink);
+         font: 16px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; }
+  main { max-width: 640px; margin: 0 auto; padding: 56px 16px; }
+  h1 { font-size: 32px; line-height: 1.2; margin: 0 0 8px; }
+  .lede { color: var(--muted); margin: 0 0 28px; }
+  .card { background: var(--card); border: 1px solid var(--rule); border-radius: 14px; padding: 22px; }
+  label { display: block; font-weight: 600; font-size: 14px; margin-bottom: 6px; }
+  input[type=url], input[type=text], select {
+    width: 100%; padding: 12px 14px; border-radius: 10px; border: 1px solid var(--rule);
+    background: var(--bg); color: var(--ink); font: inherit; }
+  input:focus, select:focus { outline: 2px solid var(--accent); outline-offset: 1px; }
+  .or { text-align: center; color: var(--muted); font-size: 13px; margin: 14px 0; }
+  .drop { border: 1.5px dashed var(--rule); border-radius: 10px; padding: 16px; text-align: center;
+          color: var(--muted); cursor: pointer; }
+  .drop.has { border-color: var(--accent); color: var(--ink); }
+  .row { display: flex; gap: 14px; margin-top: 18px; align-items: end; flex-wrap: wrap; }
+  .row > div { flex: 1; min-width: 180px; }
+  .check { display: flex; gap: 8px; align-items: center; font-weight: 500; padding-bottom: 12px; }
+  button, .btn { appearance: none; border: 0; border-radius: 10px; padding: 13px 18px; font: inherit;
+                 font-weight: 600; background: var(--accent); color: #fff; cursor: pointer;
+                 text-decoration: none; display: inline-block; }
+  button[disabled] { opacity: .55; cursor: default; }
+  #go { width: 100%; margin-top: 20px; }
+  #status { margin-top: 22px; display: none; }
+  .bar { height: 8px; background: var(--accent-soft); border-radius: 99px; overflow: hidden; }
+  .bar > i { display: block; height: 100%; width: 0; background: var(--accent); transition: width .6s; }
+  #msg { margin: 10px 0 0; color: var(--muted); font-size: 14px; }
+  #msg.err { color: var(--err); }
+  #result { display: none; margin-top: 16px; }
+  #result h2 { font-size: 18px; margin: 0 0 12px; }
+  #result .btn + .btn { margin-left: 8px; background: transparent; color: var(--accent);
+                        border: 1px solid var(--accent); }
+  ul.points { color: var(--muted); font-size: 14px; padding-left: 18px; margin: 28px 0 0; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Video → study notes</h1>
+  <p class="lede">Paste a lecture, tutorial or talk. Get a structured PDF with summaries, key points,
+    screenshots, steps and review questions, so you never have to rewatch it.</p>
+
+  <form class="card" id="form">
+    <label for="url">YouTube link</label>
+    <input id="url" name="url" type="url" placeholder="https://www.youtube.com/watch?v=…">
+    <div class="or">or</div>
+    <label class="drop" id="drop" for="file">Choose or drop a video file</label>
+    <input id="file" name="file" type="file" accept="video/*,audio/*" hidden>
+
+    <div class="row">
+      <div>
+        <label for="language">Notes language</label>
+        <input id="language" name="language" type="text" value="English">
+      </div>
+      <label class="check"><input type="checkbox" name="pptx" value="true"> Also make slides (.pptx)</label>
+    </div>
+    <button id="go" type="submit">Make my notes</button>
+
+    <div id="status">
+      <div class="bar"><i id="fill"></i></div>
+      <p id="msg">Starting…</p>
+      <div id="result"><h2 id="title"></h2><span id="links"></span></div>
+    </div>
+  </form>
+
+  <ul class="points">
+    <li>Long videos are fine: 2, 3, 4 hours. Each ~25 minute part is written in parallel.</li>
+    <li>Timestamps in the PDF link straight back to that moment in the video.</li>
+  </ul>
+</main>
+<script>
+const $ = (id) => document.getElementById(id);
+const form = $("form"), drop = $("drop"), fileInput = $("file");
+
+function showFile() {
+  const f = fileInput.files[0];
+  drop.textContent = f ? f.name : "Choose or drop a video file";
+  drop.classList.toggle("has", !!f);
+  if (f) $("url").value = "";
+}
+fileInput.addEventListener("change", showFile);
+drop.addEventListener("dragover", (e) => { e.preventDefault(); drop.classList.add("has"); });
+drop.addEventListener("dragleave", () => showFile());
+drop.addEventListener("drop", (e) => {
+  e.preventDefault();
+  fileInput.files = e.dataTransfer.files;
+  showFile();
+});
+
+form.addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const data = new FormData(form);
+  if (!data.get("url") && !fileInput.files[0]) { $("url").focus(); return; }
+  if (data.get("url")) data.delete("file");
+  $("go").disabled = true;
+  $("status").style.display = "block";
+  $("result").style.display = "none";
+  setMsg(fileInput.files[0] && !data.get("url") ? "Uploading…" : "Starting…");
+  try {
+    const res = await fetch("/api/jobs", { method: "POST", body: data });
+    const body = await res.json();
+    if (!res.ok) throw new Error(body.detail || "Could not start");
+    poll(body.id);
+  } catch (err) { fail(err.message); }
+});
+
+function setMsg(text, isErr) { $("msg").textContent = text; $("msg").className = isErr ? "err" : ""; }
+function fail(text) { setMsg(text, true); $("go").disabled = false; }
+
+async function poll(id) {
+  try {
+    const res = await fetch(`/api/jobs/${id}`);
+    const job = await res.json();
+    $("fill").style.width = `${job.progress}%`;
+    setMsg(job.message, job.status === "error");
+    if (job.status === "running") return setTimeout(() => poll(id), 2000);
+    $("go").disabled = false;
+    if (job.status === "done") {
+      $("title").textContent = job.title;
+      $("links").innerHTML = job.files.map((k) =>
+        `<a class="btn" href="/api/jobs/${id}/${k}">Download ${k.toUpperCase()}</a>`).join("");
+      $("result").style.display = "block";
+    }
+  } catch { setTimeout(() => poll(id), 4000); }
+}
+</script>
+</body>
+</html>
