@@ -69,6 +69,24 @@ Each run's files (the PDF, PPTX, screenshots and `notes.json`) go in `jobs/<id>/
 - **Private or members-only videos** need yt-dlp cookies (see the yt-dlp docs on `--cookies-from-browser`).
 - **Copyright:** only process videos you have the right to download, and use the notes for personal study.
 
+## Also in this repo: the `/edit` reel skill
+
+`skills/edit/` is a separate tool, a [Claude Code](https://claude.com/claude-code) skill that edits your own raw footage
+into a vertical Instagram reel in the *style* of a reference reel (never its footage). It shares this repo's toolset:
+`yt-dlp`, `ffmpeg` and Whisper.
+
+- **What it does:** it studies the reference (cut speed, beats, text style, colour), times the lyrics and beats from the song, cuts
+  your clips on the beats, adds word-by-word or animated title text, grades the footage, and delivers a preview with the song
+  plus a no-music copy to post with Instagram's "Use audio".
+- **Install:** copy `skills/edit/` to `~/.claude/skills/edit/`, then type `/edit` in Claude Code.
+- **Without Remotion:** `skills/edit/tools/textfx.py` adds animated titles with plain ffmpeg and Pillow:
+
+```bash
+python skills/edit/tools/textfx.py in.mp4 out.mp4 --text "ARTIST|CITY '26" --sub "ARCHIVED BY you" --look ref --style track
+```
+
+See [`skills/edit/README.md`](skills/edit/README.md) for the full workflow and the macOS notes.
+
 ## Project layout
 
 ```
@@ -84,4 +102,8 @@ videonotes/
   slides.py            PowerPoint layout
   pipeline.py          runs the steps and reports progress
 sample/sample-layout.pdf   layout preview made from placeholder notes
+skills/edit/           /edit reel skill (separate from Video Notes)
+  SKILL.md             the 5-command process and its rules
+  scripts/             ingest, colour match, montage, render, QC
+  tools/textfx.py      animated titles for ffmpeg-only edits
 ```
